@@ -1,5 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Raiz da Parada</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.7.1/lib/msal-browser.min.js"></script>
 <style>
   :root{
     --bg:#F4F1EA;
@@ -22,54 +28,9 @@
     --critical-soft:#F6DAD7;
     --shadow: 0 1px 2px rgba(34,30,26,0.06), 0 6px 20px -8px rgba(34,30,26,0.18);
   }
-  @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]){
-      --bg:#1A1713;
-      --surface:#242019;
-      --surface-2:#211D17;
-      --ink:#F2ECE2;
-      --ink-soft:#C7BCAB;
-      --ink-faint:#8C8172;
-      --line:rgba(242,236,226,0.14);
-      --line-strong:rgba(242,236,226,0.28);
-      --accent:#E2793F;
-      --accent-hover:#EE8B54;
-      --accent-ink:#1A1713;
-      --accent-soft:#4A2C17;
-      --good:#74C495;
-      --good-soft:#1E3A29;
-      --warn:#E3B854;
-      --warn-soft:#3E2F0D;
-      --critical:#E8938D;
-      --critical-soft:#4A211E;
-      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 10px 30px -10px rgba(0,0,0,0.5);
-    }
-  }
-  :root[data-theme="dark"]{
-    --bg:#1A1713;
-    --surface:#242019;
-    --surface-2:#211D17;
-    --ink:#F2ECE2;
-    --ink-soft:#C7BCAB;
-    --ink-faint:#8C8172;
-    --line:rgba(242,236,226,0.14);
-    --line-strong:rgba(242,236,226,0.28);
-    --accent:#E2793F;
-    --accent-hover:#EE8B54;
-    --accent-ink:#1A1713;
-    --accent-soft:#4A2C17;
-    --good:#74C495;
-    --good-soft:#1E3A29;
-    --warn:#E3B854;
-    --warn-soft:#3E2F0D;
-    --critical:#E8938D;
-    --critical-soft:#4A211E;
-    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 10px 30px -10px rgba(0,0,0,0.5);
-  }
-
   *{box-sizing:border-box;}
+  html,body{ margin:0; padding:0; background:var(--bg); color-scheme: light; }
   body{
-    background:var(--bg);
     color:var(--ink);
     font-family:'Public Sans', system-ui, -apple-system, sans-serif;
     font-size:15px;
@@ -89,17 +50,38 @@
   button{ font-family:inherit; }
   :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
   [hidden]{ display:none !important; }
+  img{ max-width:100%; }
 
   .wrap{ max-width:1000px; margin:0 auto; }
 
+  /* ---------- login gate ---------- */
+  .login-gate{ min-height:80vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .login-card{
+    max-width:420px; width:100%; background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    box-shadow:var(--shadow); padding:32px 28px; text-align:center;
+  }
+  .login-card h1{ font-size:30px; margin-bottom:6px; }
+  .login-card p{ color:var(--ink-soft); font-size:14px; margin:0 0 20px; }
+  .login-status{ font-size:13px; color:var(--ink-soft); min-height:20px; margin-top:14px; }
+  .login-status.err{ color:var(--critical); }
+  .spinner{
+    width:22px; height:22px; border-radius:50%; border:3px solid var(--line-strong); border-top-color:var(--accent);
+    margin:0 auto 14px; animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
   /* ---------- top bar & tabs ---------- */
-  .topbar{ margin-bottom:16px; }
+  .topbar{ margin-bottom:16px; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .brand-eyebrow{
     font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:12.5px;
     letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); margin-bottom:4px;
   }
   .brand-title{ font-size:30px; }
   .brand-sub{ color:var(--ink-soft); font-size:13.5px; margin-top:4px; max-width:60ch; }
+  .user-badge{
+    display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-soft);
+    background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:6px 8px 6px 12px; white-space:nowrap;
+  }
 
   .tabs{ display:flex; gap:4px; margin-bottom:18px; border-bottom:1.5px solid var(--line); flex-wrap:wrap; }
   .tab-btn{
@@ -126,11 +108,12 @@
   button.btn:active{ transform:translateY(1px); }
   button.btn-primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
   button.btn-primary:hover{ background:var(--accent-hover); border-color:var(--accent-hover); }
-  button.btn-ghost{ background:transparent; border-color:transparent; color:var(--ink-soft); padding:9px 10px; }
+  button.btn-ghost{ background:transparent; border-color:transparent; color:var(--ink-soft); padding:6px 10px; font-size:13px; }
   button.btn-ghost:hover{ color:var(--ink); background:var(--surface-2); border-radius:8px; }
   button.btn:disabled{ opacity:0.45; cursor:not-allowed; }
   button.btn-sm{ padding:6px 11px; font-size:13px; border-radius:7px; }
   button.btn-icon{ padding:7px 11px; font-size:15px; line-height:1; }
+  button.btn-block{ width:100%; }
 
   .status-line{ font-size:13px; color:var(--ink-soft); min-height:18px; margin-top:4px; margin-bottom:8px; }
   .status-line.ok{ color:var(--good); }
@@ -206,7 +189,8 @@
   .pill-concluido{ background:var(--good-soft); color:var(--good); }
 
   /* ---------- historico ---------- */
-  .hist-toolbar{ margin-bottom:14px; }
+  .hist-toolbar{ margin-bottom:14px; display:flex; gap:10px; flex-wrap:wrap; }
+  .hist-toolbar input{ flex:1; min-width:200px; }
   .hist-list{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px,1fr)); gap:10px; }
   .hist-item{
     display:block; width:100%; text-align:left; background:var(--surface-2); border:1px solid var(--line);
@@ -247,13 +231,32 @@
   .bar-count{ text-align:right; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); }
   .dash-empty{ font-size:13.5px; color:var(--ink-faint); padding:6px 2px 14px; }
 </style>
+</head>
+<body>
 
-<div class="wrap">
+<div class="login-gate" id="login-gate">
+  <div class="login-card">
+    <div class="brand-eyebrow">Flash Courier &middot; Manuten&ccedil;&atilde;o &amp; Opera&ccedil;&otilde;es</div>
+    <h1>Raiz da Parada</h1>
+    <p>An&aacute;lise de causa raiz para paradas cr&iacute;ticas &mdash; entre com sua conta Microsoft da Flash Courier para preencher e consultar os registros.</p>
+    <div id="login-spinner" class="spinner" hidden></div>
+    <button class="btn btn-primary btn-block" id="btn-login">Entrar com a Microsoft</button>
+    <div class="login-status" id="login-status"></div>
+  </div>
+</div>
+
+<div class="wrap" id="app-wrap" hidden>
 
   <div class="topbar">
-    <div class="brand-eyebrow">Flash Courier &middot; Grupo &middot; Manuten&ccedil;&atilde;o &amp; Opera&ccedil;&otilde;es</div>
-    <h1 class="brand-title">Raiz da Parada</h1>
-    <div class="brand-sub">Modelo padr&atilde;o de an&aacute;lise de causa raiz para paradas cr&iacute;ticas &mdash; cadeia dos 5 Porqu&ecirc;s e plano de a&ccedil;&atilde;o 5W2H. Preencha um registro a cada ocorr&ecirc;ncia.</div>
+    <div>
+      <div class="brand-eyebrow">Flash Courier &middot; Grupo &middot; Manuten&ccedil;&atilde;o &amp; Opera&ccedil;&otilde;es</div>
+      <h1 class="brand-title">Raiz da Parada</h1>
+      <div class="brand-sub">Modelo padr&atilde;o de an&aacute;lise de causa raiz para paradas cr&iacute;ticas &mdash; cadeia dos 5 Porqu&ecirc;s e plano de a&ccedil;&atilde;o 5W2H. Preencha um registro a cada ocorr&ecirc;ncia.</div>
+    </div>
+    <div class="user-badge" id="user-badge" hidden>
+      <span id="user-name" class="mono"></span>
+      <button class="btn-ghost" id="btn-logout">Sair</button>
+    </div>
   </div>
 
   <nav class="tabs" role="tablist">
@@ -388,8 +391,9 @@
     <div class="panel">
       <div class="panel-head">
         <h2 class="panel-title">Hist&oacute;rico de paradas</h2>
+        <button class="btn btn-sm" id="btn-hist-refresh">Atualizar</button>
       </div>
-      <div class="panel-hint">Todos os registros salvos pela equipe, mais recentes primeiro. Clique em um registro para abrir, revisar ou continuar o preenchimento.</div>
+      <div class="panel-hint">Todos os registros salvos na planilha do SharePoint, mais recentes primeiro. Clique em um registro para abrir, revisar ou continuar o preenchimento.</div>
       <div class="hist-toolbar">
         <input type="text" id="hist-search" placeholder="Buscar por equipamento, unidade ou n&uacute;mero do registro&hellip;">
       </div>
@@ -442,6 +446,24 @@
 
 <script>
 (function(){
+  // ================= CONFIGURAÇÃO (Azure AD / SharePoint) =================
+  var MSAL_CONFIG = {
+    auth: {
+      clientId: "c7a8fe93-1bdf-4739-94d0-626d884a605c",
+      authority: "https://login.microsoftonline.com/9cc5e35a-c64c-4450-ae6d-9bf065f73c61",
+      redirectUri: window.location.origin + window.location.pathname
+    },
+    cache: { cacheLocation: "localStorage", storeAuthStateInCookie: false }
+  };
+  var GRAPH_SCOPES = ["User.Read", "Files.ReadWrite", "Sites.ReadWrite.All"];
+  var SITE_HOSTNAME = "flashcouriercombr.sharepoint.com";
+  var SITE_SERVER_PATH = "/sites/SUPRIMENTOS_NEW";
+  var FOLDER_PATH = "CSC - SUPRIMENTOS/MAQUINAS E EQUIPAMENTOS/ANALISE DE CAUSAS";
+  var FILE_NAME = "RaizDaParada_Registros.xlsx";
+  var TABLE_NAME = "TabelaParadas";
+  var TEMPLATE_XLSX_BASE64 = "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";
+
+  // ================= ESTADO =================
   var EXAMPLE = {
     equipamento: 'Esteira transportadora 02 – triagem',
     unidade: 'Flash Courier',
@@ -471,11 +493,14 @@
   var SEV_LABEL = {baixa:'Baixa', media:'Média', alta:'Alta', critica:'Crítica'};
   var STA_LABEL = {aberto:'Aberto', em_analise:'Em análise', concluido:'Concluído'};
   var W2H_STATUS = [['pendente','Pendente'],['em_andamento','Em andamento'],['concluido','Concluído']];
+  var COLUMNS = ['numero','criadoEm','atualizadoEm','equipamento','unidade','dataHora','duracao','turno','responsavel','severidade','status','descricao','porque1','porque2','porque3','porque4','porque5','causaRaiz','classificacao','planoAcaoJSON'];
 
   var state = blankState();
-  var editingId = null;
-  var db = null;
-  var allDocsSnapshot = [];
+  var editingNumero = null;
+  var allRecords = []; // [{numero, ...camposDoRegistro}]
+  var msalInstance = null;
+  var currentAccount = null;
+  var siteId = null, fileItemId = null;
   var now0 = new Date();
   var dashboardMonth = now0.getFullYear() + '-' + String(now0.getMonth()+1).padStart(2,'0');
 
@@ -506,7 +531,199 @@
     return e;
   }
 
-  // ---------- tabs ----------
+  // ================= MICROSOFT GRAPH =================
+  function base64ToUint8(b64){
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function encPath(p){
+    return p.split('/').map(encodeURIComponent).join('/');
+  }
+
+  async function getAccessToken(){
+    if(!currentAccount) throw new Error("Sessão não iniciada.");
+    try{
+      var res = await msalInstance.acquireTokenSilent({ scopes: GRAPH_SCOPES, account: currentAccount });
+      return res.accessToken;
+    } catch(e){
+      var res2 = await msalInstance.acquireTokenPopup({ scopes: GRAPH_SCOPES });
+      currentAccount = res2.account;
+      return res2.accessToken;
+    }
+  }
+
+  async function graph(path, options){
+    options = options || {};
+    var token = await getAccessToken();
+    var headers = Object.assign({ "Authorization": "Bearer " + token }, options.headers || {});
+    if(options.body !== undefined && !(options.body instanceof Uint8Array)){
+      headers["Content-Type"] = "application/json";
+    }
+    var res = await fetch("https://graph.microsoft.com/v1.0" + path, Object.assign({}, options, { headers: headers }));
+    if(!res.ok){
+      var detail = "";
+      try{ detail = await res.text(); }catch(e2){}
+      var err = new Error("Graph " + res.status + ": " + detail.slice(0,300));
+      err.status = res.status;
+      throw err;
+    }
+    if(res.status === 204) return null;
+    var ct = res.headers.get("content-type") || "";
+    return ct.indexOf("json") !== -1 ? res.json() : res.arrayBuffer();
+  }
+
+  async function resolveSiteAndFile(){
+    var site = await graph("/sites/" + SITE_HOSTNAME + ":" + SITE_SERVER_PATH);
+    siteId = site.id;
+    var folderEnc = encPath(FOLDER_PATH);
+    var fileEnc = encodeURIComponent(FILE_NAME);
+    try{
+      var item = await graph("/sites/" + siteId + "/drive/root:/" + folderEnc + "/" + fileEnc);
+      fileItemId = item.id;
+    } catch(e){
+      fileItemId = await createTemplateFile(folderEnc, fileEnc);
+    }
+  }
+
+  async function createTemplateFile(folderEnc, fileEnc){
+    var token = await getAccessToken();
+    var bytes = base64ToUint8(TEMPLATE_XLSX_BASE64);
+    var res = await fetch("https://graph.microsoft.com/v1.0/sites/" + siteId + "/drive/root:/" + folderEnc + "/" + fileEnc + ":/content", {
+      method: "PUT",
+      headers: {
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      },
+      body: bytes
+    });
+    if(!res.ok){
+      var t = ""; try{ t = await res.text(); }catch(e){}
+      throw new Error("Falha ao criar a planilha (" + res.status + "): " + t.slice(0,300));
+    }
+    var item = await res.json();
+    return item.id;
+  }
+
+  async function fetchRows(){
+    var data = await graph("/sites/" + siteId + "/drive/items/" + fileItemId + "/workbook/tables('" + TABLE_NAME + "')/rows");
+    return (data.value || [])
+      .map(function(r, i){ return { index: i, values: r.values[0] }; })
+      .filter(function(r){ return r.values[0]; });
+  }
+
+  async function addRow(values){
+    await graph("/sites/" + siteId + "/drive/items/" + fileItemId + "/workbook/tables('" + TABLE_NAME + "')/rows/add", {
+      method: "POST",
+      body: JSON.stringify({ values: [values] })
+    });
+  }
+
+  async function updateRowByNumero(numero, values){
+    var rows = await fetchRows();
+    var found = null;
+    for(var i=0;i<rows.length;i++){ if(rows[i].values[0] === numero){ found = rows[i]; break; } }
+    if(!found) throw new Error("Registro " + numero + " não foi encontrado na planilha.");
+    await graph("/sites/" + siteId + "/drive/items/" + fileItemId + "/workbook/tables('" + TABLE_NAME + "')/rows/itemAt(index=" + found.index + ")", {
+      method: "PATCH",
+      body: JSON.stringify({ values: [values] })
+    });
+  }
+
+  function recordToRow(rec){
+    var p = rec.porques || ['','','','',''];
+    return [
+      rec.numero || "", rec.criadoEm || "", rec.atualizadoEm || "",
+      rec.equipamento || "", rec.unidade || "", rec.dataHora || "",
+      (rec.duracao === 0 || rec.duracao) ? rec.duracao : "",
+      rec.turno || "", rec.responsavel || "", rec.severidade || "", rec.status || "",
+      rec.descricao || "", p[0]||"", p[1]||"", p[2]||"", p[3]||"", p[4]||"",
+      rec.causaRaiz || "", rec.classificacao || "", JSON.stringify(rec.planoAcao || [])
+    ];
+  }
+
+  function rowToRecord(values){
+    var planoAcao = [];
+    try{ planoAcao = JSON.parse(values[19] || "[]"); }catch(e){ planoAcao = []; }
+    return {
+      numero: values[0], criadoEm: values[1], atualizadoEm: values[2],
+      equipamento: values[3], unidade: values[4], dataHora: values[5],
+      duracao: values[6], turno: values[7], responsavel: values[8],
+      severidade: values[9], status: values[10], descricao: values[11],
+      porques: [values[12],values[13],values[14],values[15],values[16]],
+      causaRaiz: values[17], classificacao: values[18], planoAcao: planoAcao
+    };
+  }
+
+  // ================= LOGIN =================
+  function setLoginStatus(msg, kind){
+    var e = document.getElementById('login-status');
+    e.textContent = msg || '';
+    e.className = 'login-status' + (kind ? ' ' + kind : '');
+  }
+  function showLoginGate(spinning){
+    document.getElementById('login-gate').hidden = false;
+    document.getElementById('app-wrap').hidden = true;
+    document.getElementById('login-spinner').hidden = !spinning;
+    document.getElementById('btn-login').hidden = !!spinning;
+  }
+  function hideLoginGate(){
+    document.getElementById('login-gate').hidden = true;
+    document.getElementById('app-wrap').hidden = false;
+  }
+
+  async function doLogin(){
+    setLoginStatus('Conectando…');
+    try{
+      var res = await msalInstance.loginPopup({ scopes: GRAPH_SCOPES });
+      currentAccount = res.account;
+      msalInstance.setActiveAccount(currentAccount);
+      return true;
+    } catch(e){
+      setLoginStatus('Não foi possível entrar (' + (e && e.errorCode ? e.errorCode : 'erro') + '). Tente novamente.', 'err');
+      return false;
+    }
+  }
+
+  async function afterLogin(){
+    showLoginGate(true);
+    setLoginStatus('Conectando à planilha do SharePoint…');
+    try{
+      await resolveSiteAndFile();
+      await refreshAllRecords();
+      hideLoginGate();
+      renderUserBadge();
+    } catch(e){
+      setLoginStatus('Não foi possível acessar a planilha: ' + e.message, 'err');
+      document.getElementById('btn-login').hidden = false;
+      document.getElementById('login-spinner').hidden = true;
+    }
+  }
+
+  function renderUserBadge(){
+    var badge = document.getElementById('user-badge');
+    var name = document.getElementById('user-name');
+    if(currentAccount){
+      name.textContent = currentAccount.username || currentAccount.name || '';
+      badge.hidden = false;
+    }
+  }
+
+  document.getElementById('btn-login').addEventListener('click', async function(){
+    var ok = await doLogin();
+    if(ok) await afterLogin();
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', async function(){
+    try{
+      await msalInstance.logoutPopup({ account: currentAccount });
+    } catch(e){}
+    location.reload();
+  });
+
+  // ================= TABS =================
   function showView(name){
     ['registro','historico','dashboard'].forEach(function(v){
       document.getElementById('view-' + v).hidden = (v !== name);
@@ -516,13 +733,15 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
-    if(name === 'dashboard') renderDashboard();
+    if(name === 'historico' || name === 'dashboard'){
+      refreshAllRecords().catch(function(e){ setStatus('Não foi possível atualizar: ' + e.message, 'err'); });
+    }
   }
   document.querySelectorAll('.tab-btn').forEach(function(btn){
     btn.addEventListener('click', function(){ showView(btn.dataset.view); });
   });
 
-  // ---------- registro fields ----------
+  // ================= REGISTRO: CAMPOS =================
   function renderHeaderFields(){
     document.getElementById('f-equipamento').value = state.equipamento || '';
     document.getElementById('f-unidade').value = state.unidade || 'Flash Courier';
@@ -636,7 +855,7 @@
     renderHeaderFields();
     renderPorques();
     renderPlano();
-    document.getElementById('record-chip').textContent = editingId ? ('editando ' + (state._numero || editingId)) : 'novo registro';
+    document.getElementById('record-chip').textContent = editingNumero ? ('editando ' + editingNumero) : 'novo registro';
   }
 
   function pillHtml(key, labelMap){
@@ -644,47 +863,48 @@
     return '<span class="pill pill-' + key + '">' + label + '</span>';
   }
 
-  // ---------- historico ----------
-  function renderHistory(docs){
+  // ================= HISTORICO =================
+  function renderHistory(records){
     var list = document.getElementById('hist-list');
     list.innerHTML = '';
-    if(!docs || docs.length === 0){
+    if(!records || records.length === 0){
       list.appendChild(el('div','hist-empty','Nenhum registro encontrado.'));
       return;
     }
-    docs.forEach(function(d){
-      var data = d.data() || {};
+    records.forEach(function(data){
       var item = document.createElement('button');
       item.type = 'button';
-      item.className = 'hist-item' + (d.id === editingId ? ' active' : '');
+      item.className = 'hist-item' + (data.numero === editingNumero ? ' active' : '');
       var top = el('div','h-top');
-      top.appendChild(el('span','h-num mono', data.numero || d.id));
+      top.appendChild(el('span','h-num mono', data.numero));
       top.innerHTML += pillHtml(data.severidade || 'media', SEV_LABEL);
       item.appendChild(top);
       item.appendChild(el('div','h-eq', data.equipamento || '(sem equipamento)'));
       var meta = el('div','h-meta');
-      meta.innerHTML = (data.unidade || '') + ' &middot; ' + (data.dataHora ? data.dataHora.replace('T',' ') : '—') +
+      meta.innerHTML = (data.unidade || '') + ' &middot; ' + (data.dataHora ? String(data.dataHora).replace('T',' ') : '—') +
         ' ' + pillHtml(data.status || 'aberto', STA_LABEL);
       item.appendChild(meta);
-      item.addEventListener('click', function(){ loadRecord(d.id, data); });
+      item.addEventListener('click', function(){ loadRecord(data); });
       list.appendChild(item);
     });
   }
 
   function applyHistFilter(){
     var term = (document.getElementById('hist-search').value || '').toLowerCase().trim();
-    var filtered = allDocsSnapshot.filter(function(d){
+    var filtered = allRecords.filter(function(data){
       if(!term) return true;
-      var data = d.data() || {};
       var hay = [data.numero, data.equipamento, data.unidade].join(' ').toLowerCase();
       return hay.indexOf(term) !== -1;
     });
     renderHistory(filtered);
   }
   document.getElementById('hist-search').addEventListener('input', applyHistFilter);
+  document.getElementById('btn-hist-refresh').addEventListener('click', function(){
+    refreshAllRecords().catch(function(e){ setStatus('Não foi possível atualizar: ' + e.message, 'err'); });
+  });
 
-  function loadRecord(id, data){
-    editingId = id;
+  function loadRecord(data){
+    editingNumero = data.numero;
     state = blankState();
     state.equipamento = data.equipamento || '';
     state.unidade = data.unidade || 'Flash Courier';
@@ -697,15 +917,8 @@
     state.descricao = data.descricao || '';
     state.causaRaiz = data.causaRaiz || '';
     state.classificacao = data.classificacao || '';
-    state._numero = data.numero || '';
     state.porques = (data.porques && data.porques.length === 5) ? data.porques.slice() : ['','','','',''];
-    state.planoAcao = (data.planoAcao || []).map(function(a){
-      var r = Object.assign({}, a);
-      if(r.acao !== undefined && r.oQue === undefined) r.oQue = r.acao;
-      if(r.responsavel !== undefined && r.quem === undefined) r.quem = r.responsavel;
-      if(r.prazo !== undefined && r.quando === undefined) r.quando = r.prazo;
-      return r;
-    });
+    state.planoAcao = (data.planoAcao || []).map(function(a){ return Object.assign({}, a); });
     document.getElementById('example-banner').style.display = 'none';
     setStatus('');
     renderAll();
@@ -713,7 +926,7 @@
     window.scrollTo({top:0, behavior:'smooth'});
   }
 
-  // ---------- dashboard ----------
+  // ================= DASHBOARD =================
   var MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   function formatMonthLabel(mk){
     var parts = mk.split('-');
@@ -728,7 +941,7 @@
   }
   function monthKeyOf(d){
     var iso = d.dataHora || d.criadoEm || '';
-    return iso ? iso.slice(0,7) : '';
+    return iso ? String(iso).slice(0,7) : '';
   }
   function buildFixedCounts(docs, field, pairs){
     var map = {};
@@ -773,11 +986,9 @@
     monthInput.value = dashboardMonth;
     document.getElementById('dash-month-label').textContent = formatMonthLabel(dashboardMonth);
 
-    var docs = allDocsSnapshot.map(function(d){ return d.data() || {}; })
-      .filter(function(d){ return monthKeyOf(d) === dashboardMonth; });
+    var docs = allRecords.filter(function(d){ return monthKeyOf(d) === dashboardMonth; });
 
     document.getElementById('dash-empty').hidden = docs.length !== 0;
-
     document.getElementById('kpi-total').textContent = String(docs.length);
 
     var totalMin = 0;
@@ -810,7 +1021,16 @@
     renderDashboard();
   });
 
-  // ---------- save / new ----------
+  // ================= SINCRONIZAÇÃO COM A PLANILHA =================
+  async function refreshAllRecords(){
+    var rows = await fetchRows();
+    allRecords = rows.map(function(r){ return rowToRecord(r.values); })
+      .sort(function(a,b){ return (b.criadoEm||'').localeCompare(a.criadoEm||''); });
+    applyHistFilter();
+    renderDashboard();
+  }
+
+  // ================= SALVAR / NOVO =================
   function genNumero(){
     var now = new Date();
     var p2 = function(n){ return String(n).padStart(2,'0'); };
@@ -823,57 +1043,41 @@
     e.className = 'status-line' + (kind ? ' ' + kind : '');
   }
 
-  function dbErrorMessage(err){
-    var codes = {
-      invalid_argument: 'Dados inválidos — verifique os campos preenchidos.',
-      resource_exhausted: 'Muitas operações agora — aguarde um instante e tente novamente.',
-      quota_exceeded: 'Limite de registros do histórico atingido — exporte ou remova registros antigos.',
-      unavailable: 'Conexão instável — tente salvar novamente.',
-      revoked: 'Acesso ao histórico compartilhado foi encerrado nesta visualização.',
-      not_granted: 'Este registro não pode ser salvo em modo de visualização atual.'
-    };
-    return (err && codes[err.code]) || 'Não foi possível salvar. Tente novamente.';
-  }
-
   async function saveRecord(){
     readHeaderFields();
     if(!state.equipamento){ setStatus('Informe o equipamento antes de salvar.', 'err'); return; }
     if(!state.descricao){ setStatus('Descreva o problema antes de salvar.', 'err'); return; }
-    if(!db){ setStatus('Histórico compartilhado indisponível nesta visualização — os dados não serão salvos.', 'err'); return; }
 
-    var payload = {
-      equipamento: state.equipamento, unidade: state.unidade, dataHora: state.dataHora, duracao: state.duracao,
-      turno: state.turno, responsavel: state.responsavel, severidade: state.severidade, status: state.status,
-      descricao: state.descricao, porques: state.porques,
-      causaRaiz: state.causaRaiz, classificacao: state.classificacao, planoAcao: state.planoAcao,
-      atualizadoEm: new Date().toISOString()
-    };
-
-    setStatus('Salvando…');
+    setStatus('Salvando na planilha…');
     document.getElementById('btn-save').disabled = true;
     try{
-      if(editingId){
-        await db.doc('paradas/' + editingId).update(payload);
-        setStatus('Registro ' + (state._numero || editingId) + ' atualizado.', 'ok');
+      var nowIso = new Date().toISOString();
+      if(editingNumero){
+        state.numero = editingNumero;
+        state.atualizadoEm = nowIso;
+        await updateRowByNumero(editingNumero, recordToRow(state));
+        setStatus('Registro ' + editingNumero + ' atualizado.', 'ok');
       } else {
-        payload.numero = genNumero();
-        payload.criadoEm = payload.atualizadoEm;
-        var ref = await db.collection('paradas').add(payload);
-        editingId = ref.id;
-        state._numero = payload.numero;
+        var numero = genNumero();
+        state.numero = numero;
+        state.criadoEm = nowIso;
+        state.atualizadoEm = nowIso;
+        await addRow(recordToRow(state));
+        editingNumero = numero;
         document.getElementById('example-banner').style.display = 'none';
-        setStatus('Registro ' + payload.numero + ' salvo.', 'ok');
+        setStatus('Registro ' + numero + ' salvo.', 'ok');
       }
-      document.getElementById('record-chip').textContent = 'editando ' + (state._numero || editingId);
+      document.getElementById('record-chip').textContent = 'editando ' + editingNumero;
+      await refreshAllRecords();
     } catch(err){
-      setStatus(dbErrorMessage(err), 'err');
+      setStatus('Não foi possível salvar: ' + err.message, 'err');
     } finally {
       document.getElementById('btn-save').disabled = false;
     }
   }
 
   function newRecord(){
-    editingId = null;
+    editingNumero = null;
     state = blankState();
     document.getElementById('example-banner').style.display = 'none';
     setStatus('');
@@ -889,68 +1093,36 @@
     renderPlano();
   });
 
-  // ---------- hot state (preserve unsaved draft across republish) ----------
-  function collectSnapshot(){
-    readHeaderFields();
-    return { state: state, editingId: editingId };
-  }
-  function restoreSnapshot(data){
-    if(data && data.state){
-      state = data.state;
-      if(!state.planoAcao) state.planoAcao = [];
-      if(!state.porques || state.porques.length !== 5) state.porques = ['','','','',''];
-      editingId = data.editingId || null;
-      if(editingId) document.getElementById('example-banner').style.display = 'none';
-    } else {
-      state = loadExampleIntoState();
-    }
-  }
-
-  async function start(initialData){
-    restoreSnapshot(initialData);
-    renderAll();
+  // ================= INICIALIZAÇÃO =================
+  async function bootstrap(){
+    state = loadExampleIntoState();
     document.getElementById('dash-month').value = dashboardMonth;
     document.getElementById('dash-month-label').textContent = formatMonthLabel(dashboardMonth);
+    renderAll();
 
-    if(window.claude && window.claude.use){
-      try{
-        db = await window.claude.use('db');
-      } catch(e){ db = null; }
-    }
-
-    if(!db){
-      var msg = 'Histórico compartilhado indisponível nesta visualização.';
-      document.getElementById('hist-list').innerHTML = '';
-      document.getElementById('hist-list').appendChild(el('div','hist-empty', msg));
-      document.getElementById('dash-empty').hidden = false;
-      document.getElementById('dash-empty').textContent = msg;
-      return;
-    }
-
+    showLoginGate(true);
+    setLoginStatus('Verificando sessão…');
     try{
-      var q = db.collection('paradas').orderBy('criadoEm','desc').limit(500);
-      q.onSnapshot(function(snap){
-        allDocsSnapshot = snap.docs;
-        applyHistFilter();
-        renderDashboard();
-      }, function(err){
-        var msg = dbErrorMessage(err);
-        document.getElementById('hist-list').innerHTML = '';
-        document.getElementById('hist-list').appendChild(el('div','hist-empty', msg));
-      });
+      msalInstance = new msal.PublicClientApplication(MSAL_CONFIG);
+      await msalInstance.initialize();
+      await msalInstance.handleRedirectPromise().catch(function(){});
+      var accounts = msalInstance.getAllAccounts();
+      if(accounts.length){
+        currentAccount = accounts[0];
+        msalInstance.setActiveAccount(currentAccount);
+        await afterLogin();
+      } else {
+        showLoginGate(false);
+        setLoginStatus('');
+      }
     } catch(e){
-      document.getElementById('hist-list').innerHTML = '';
-      document.getElementById('hist-list').appendChild(el('div','hist-empty','Não foi possível carregar o histórico.'));
+      showLoginGate(false);
+      setLoginStatus('Erro ao iniciar o login: ' + e.message, 'err');
     }
   }
 
-  if(window.claude && window.claude.hot && window.claude.hot.snapshot){
-    window.claude.hot.snapshot(collectSnapshot);
-  }
-  if(window.claude && window.claude.hot && window.claude.hot.ready){
-    window.claude.hot.ready(start);
-  } else {
-    start(window.claude && window.claude.hot ? window.claude.hot.data : undefined);
-  }
+  bootstrap();
 })();
 </script>
+</body>
+</html>
