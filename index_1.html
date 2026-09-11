@@ -1,0 +1,956 @@
+<title>Raiz da Parada</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root{
+    --bg:#F4F1EA;
+    --surface:#FFFFFF;
+    --surface-2:#FBF7F0;
+    --ink:#221E1A;
+    --ink-soft:#655D51;
+    --ink-faint:#9C9284;
+    --line:rgba(34,30,26,0.14);
+    --line-strong:rgba(34,30,26,0.30);
+    --accent:#C1440E;
+    --accent-hover:#A5390B;
+    --accent-ink:#FFFFFF;
+    --accent-soft:#F4DECB;
+    --good:#2E7D4F;
+    --good-soft:#DCEFE2;
+    --warn:#96690A;
+    --warn-soft:#F5E7C4;
+    --critical:#B3261E;
+    --critical-soft:#F6DAD7;
+    --shadow: 0 1px 2px rgba(34,30,26,0.06), 0 6px 20px -8px rgba(34,30,26,0.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#1A1713;
+      --surface:#242019;
+      --surface-2:#211D17;
+      --ink:#F2ECE2;
+      --ink-soft:#C7BCAB;
+      --ink-faint:#8C8172;
+      --line:rgba(242,236,226,0.14);
+      --line-strong:rgba(242,236,226,0.28);
+      --accent:#E2793F;
+      --accent-hover:#EE8B54;
+      --accent-ink:#1A1713;
+      --accent-soft:#4A2C17;
+      --good:#74C495;
+      --good-soft:#1E3A29;
+      --warn:#E3B854;
+      --warn-soft:#3E2F0D;
+      --critical:#E8938D;
+      --critical-soft:#4A211E;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 10px 30px -10px rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#1A1713;
+    --surface:#242019;
+    --surface-2:#211D17;
+    --ink:#F2ECE2;
+    --ink-soft:#C7BCAB;
+    --ink-faint:#8C8172;
+    --line:rgba(242,236,226,0.14);
+    --line-strong:rgba(242,236,226,0.28);
+    --accent:#E2793F;
+    --accent-hover:#EE8B54;
+    --accent-ink:#1A1713;
+    --accent-soft:#4A2C17;
+    --good:#74C495;
+    --good-soft:#1E3A29;
+    --warn:#E3B854;
+    --warn-soft:#3E2F0D;
+    --critical:#E8938D;
+    --critical-soft:#4A211E;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 10px 30px -10px rgba(0,0,0,0.5);
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Public Sans', system-ui, -apple-system, sans-serif;
+    font-size:15px;
+    line-height:1.5;
+    padding-inline:16px;
+    padding-block:20px 56px;
+  }
+  h1,h2,h3{
+    font-family:'Barlow Condensed', 'Public Sans', sans-serif;
+    font-weight:600;
+    letter-spacing:0.01em;
+    text-wrap:balance;
+    margin:0;
+  }
+  .mono{ font-family:'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric:tabular-nums; }
+  a{ color:var(--accent); }
+  button{ font-family:inherit; }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  [hidden]{ display:none !important; }
+
+  .wrap{ max-width:1000px; margin:0 auto; }
+
+  /* ---------- top bar & tabs ---------- */
+  .topbar{ margin-bottom:16px; }
+  .brand-eyebrow{
+    font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:12.5px;
+    letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); margin-bottom:4px;
+  }
+  .brand-title{ font-size:30px; }
+  .brand-sub{ color:var(--ink-soft); font-size:13.5px; margin-top:4px; max-width:60ch; }
+
+  .tabs{ display:flex; gap:4px; margin-bottom:18px; border-bottom:1.5px solid var(--line); flex-wrap:wrap; }
+  .tab-btn{
+    font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:15px; letter-spacing:0.02em;
+    padding:9px 14px; border:none; background:none; color:var(--ink-soft); cursor:pointer;
+    border-bottom:2.5px solid transparent; margin-bottom:-1.5px;
+  }
+  .tab-btn:hover{ color:var(--ink); }
+  .tab-btn.active{ color:var(--accent); border-bottom-color:var(--accent); }
+
+  .registro-toolbar{ display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  .record-chip{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft);
+    background:var(--surface-2); border:1px solid var(--line); border-radius:999px;
+    padding:6px 12px; margin-right:auto;
+  }
+
+  button.btn{
+    border-radius:8px; padding:9px 16px; font-size:14px; font-weight:600; cursor:pointer;
+    border:1px solid var(--line-strong); background:var(--surface); color:var(--ink);
+    transition:background .12s ease, border-color .12s ease, transform .04s ease;
+  }
+  button.btn:hover{ border-color:var(--ink-faint); }
+  button.btn:active{ transform:translateY(1px); }
+  button.btn-primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  button.btn-primary:hover{ background:var(--accent-hover); border-color:var(--accent-hover); }
+  button.btn-ghost{ background:transparent; border-color:transparent; color:var(--ink-soft); padding:9px 10px; }
+  button.btn-ghost:hover{ color:var(--ink); background:var(--surface-2); border-radius:8px; }
+  button.btn:disabled{ opacity:0.45; cursor:not-allowed; }
+  button.btn-sm{ padding:6px 11px; font-size:13px; border-radius:7px; }
+  button.btn-icon{ padding:7px 11px; font-size:15px; line-height:1; }
+
+  .status-line{ font-size:13px; color:var(--ink-soft); min-height:18px; margin-top:4px; margin-bottom:8px; }
+  .status-line.ok{ color:var(--good); }
+  .status-line.err{ color:var(--critical); }
+
+  /* ---------- panels ---------- */
+  .panel{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:18px 20px; box-shadow:var(--shadow); margin-bottom:18px;
+  }
+  .panel-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+  .panel-title{ font-size:20px; }
+  .panel-hint{ font-size:13px; color:var(--ink-soft); margin-bottom:14px; max-width:70ch; }
+
+  .example-banner{
+    display:flex; align-items:center; gap:10px; background:var(--accent-soft);
+    border:1px solid var(--accent); border-radius:10px; padding:10px 14px; margin-bottom:18px;
+    font-size:13.5px; color:var(--ink);
+  }
+  .example-banner strong{ font-family:'Barlow Condensed', sans-serif; font-weight:600; letter-spacing:0.03em; }
+
+  label{ display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:5px; letter-spacing:0.01em; }
+  input[type=text], input[type=number], input[type=datetime-local], input[type=date], input[type=month], textarea, select{
+    width:100%; font-family:inherit; font-size:15px; color:var(--ink);
+    background:var(--surface-2); border:1px solid var(--line-strong); border-radius:8px;
+    padding:10px 11px;
+  }
+  textarea{ resize:vertical; min-height:60px; }
+  .field{ display:flex; flex-direction:column; }
+
+  .grid-fields{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:640px){ .grid-fields{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:420px){ .grid-fields{ grid-template-columns:1fr; } }
+  .span-2{ grid-column:span 2; }
+  .span-3{ grid-column:span 3; }
+  @media (max-width:640px){ .span-3{ grid-column:span 2; } }
+  @media (max-width:420px){ .span-2, .span-3{ grid-column:span 1; } }
+
+  /* ---------- 5 porques ---------- */
+  .porque-ladder{ display:flex; flex-direction:column; gap:0; margin-top:6px; }
+  .porque-row{ display:grid; grid-template-columns:38px 1fr; gap:10px; position:relative; padding-bottom:16px; }
+  .porque-row:not(:last-child)::before{
+    content:""; position:absolute; left:18px; top:32px; bottom:-2px; width:1.5px; background:var(--line-strong);
+  }
+  .porque-badge{
+    width:30px; height:30px; border-radius:50%; background:var(--accent-soft); border:1.5px solid var(--accent);
+    color:var(--ink); display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:12.5px; z-index:1;
+  }
+  .porque-row label{ margin-bottom:5px; }
+
+  .causa-raiz-box{ margin-top:6px; padding:16px; border-radius:10px; background:var(--accent-soft); border:1px solid var(--accent); }
+  .causa-raiz-box label{ color:var(--ink); }
+
+  /* ---------- plano de acao (5W2H) ---------- */
+  .plano-list{ display:flex; flex-direction:column; gap:14px; margin-top:14px; }
+  .plano-card{ border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:var(--surface-2); }
+  .plano-card-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .plano-idx{ font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:16px; letter-spacing:0.02em; }
+  .plano-card-actions{ display:flex; align-items:center; gap:8px; }
+  .plano-card-actions select{ width:auto; padding:6px 9px; font-size:13px; }
+  .plano-card textarea{ min-height:48px; }
+  .plano-empty{ font-size:13px; color:var(--ink-faint); padding:10px 2px; font-style:italic; }
+
+  /* ---------- pills ---------- */
+  .pill{ display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+  .pill-baixa{ background:var(--good-soft); color:var(--good); }
+  .pill-media{ background:var(--warn-soft); color:var(--warn); }
+  .pill-alta{ background:var(--accent-soft); color:var(--accent); }
+  .pill-critica{ background:var(--critical-soft); color:var(--critical); }
+  .pill-aberto{ background:var(--warn-soft); color:var(--warn); }
+  .pill-em_analise{ background:var(--accent-soft); color:var(--accent); }
+  .pill-concluido{ background:var(--good-soft); color:var(--good); }
+
+  /* ---------- historico ---------- */
+  .hist-toolbar{ margin-bottom:14px; }
+  .hist-list{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px,1fr)); gap:10px; }
+  .hist-item{
+    display:block; width:100%; text-align:left; background:var(--surface-2); border:1px solid var(--line);
+    border-radius:9px; padding:11px 12px; cursor:pointer; transition:border-color .12s ease;
+  }
+  .hist-item:hover{ border-color:var(--ink-faint); }
+  .hist-item.active{ border-color:var(--accent); background:var(--accent-soft); }
+  .hist-item .h-top{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px; }
+  .hist-item .h-num{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-faint); }
+  .hist-item .h-eq{ font-size:14.5px; font-weight:600; margin-bottom:3px; }
+  .hist-item .h-meta{ font-size:12px; color:var(--ink-soft); display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .hist-empty{ font-size:13px; color:var(--ink-faint); padding:10px 2px; grid-column:1/-1; }
+
+  /* ---------- dashboard ---------- */
+  .dash-month-nav{ display:flex; align-items:center; gap:8px; }
+  .dash-month-nav input[type=month]{ width:auto; }
+  .dash-kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:22px; }
+  @media (max-width:640px){ .dash-kpis{ grid-template-columns:repeat(2,1fr); } }
+  .kpi-tile{ background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:15px 16px; }
+  .kpi-value{ font-family:'Barlow Condensed',sans-serif; font-size:32px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1; }
+  .kpi-label{ font-size:12px; color:var(--ink-soft); margin-top:6px; }
+
+  .dash-section{ margin-bottom:22px; }
+  .dash-section:last-child{ margin-bottom:0; }
+  .dash-section h3{ font-size:17px; margin-bottom:10px; }
+  .bar-row{ display:grid; grid-template-columns:104px 1fr 34px; align-items:center; gap:10px; margin-bottom:7px; font-size:13px; }
+  @media (max-width:420px){ .bar-row{ grid-template-columns:76px 1fr 28px; font-size:12px; } }
+  .bar-label{ color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar-track{ background:var(--surface-2); border:1px solid var(--line); border-radius:5px; height:13px; overflow:hidden; }
+  .bar-fill{ height:100%; background:var(--accent); border-radius:5px 0 0 5px; min-width:2px; }
+  .bar-fill.sev-baixa{ background:var(--good); }
+  .bar-fill.sev-media{ background:var(--warn); }
+  .bar-fill.sev-alta{ background:var(--accent); }
+  .bar-fill.sev-critica{ background:var(--critical); }
+  .bar-fill.sta-aberto{ background:var(--warn); }
+  .bar-fill.sta-em_analise{ background:var(--accent); }
+  .bar-fill.sta-concluido{ background:var(--good); }
+  .bar-count{ text-align:right; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); }
+  .dash-empty{ font-size:13.5px; color:var(--ink-faint); padding:6px 2px 14px; }
+</style>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand-eyebrow">Flash Courier &middot; Grupo &middot; Manuten&ccedil;&atilde;o &amp; Opera&ccedil;&otilde;es</div>
+    <h1 class="brand-title">Raiz da Parada</h1>
+    <div class="brand-sub">Modelo padr&atilde;o de an&aacute;lise de causa raiz para paradas cr&iacute;ticas &mdash; cadeia dos 5 Porqu&ecirc;s e plano de a&ccedil;&atilde;o 5W2H. Preencha um registro a cada ocorr&ecirc;ncia.</div>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-view="registro" role="tab" aria-selected="true">Registro</button>
+    <button class="tab-btn" data-view="historico" role="tab" aria-selected="false">Hist&oacute;rico</button>
+    <button class="tab-btn" data-view="dashboard" role="tab" aria-selected="false">Dashboard</button>
+  </nav>
+
+  <div id="global-status" class="status-line"></div>
+
+  <!-- ===================== REGISTRO ===================== -->
+  <div class="view" id="view-registro">
+
+    <div class="registro-toolbar">
+      <span class="record-chip" id="record-chip">novo registro</span>
+      <button class="btn" id="btn-new">Novo registro</button>
+      <button class="btn btn-primary" id="btn-save">Salvar registro</button>
+    </div>
+
+    <div class="example-banner" id="example-banner">
+      <span>&#128221;</span>
+      <span><strong>Exemplo de preenchimento.</strong> Os campos abaixo mostram como registrar uma parada real. Edite-os ou clique em &ldquo;Novo registro&rdquo; para come&ccedil;ar em branco.</span>
+    </div>
+
+    <!-- IDENTIFICACAO -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">1. Identifica&ccedil;&atilde;o da parada</h2>
+      </div>
+      <div class="grid-fields">
+        <div class="field span-2">
+          <label for="f-equipamento">Equipamento / Ativo</label>
+          <input type="text" id="f-equipamento" placeholder="Ex.: Esteira transportadora 02 &ndash; triagem">
+        </div>
+        <div class="field">
+          <label for="f-unidade">Unidade</label>
+          <select id="f-unidade">
+            <option>Flash Courier</option>
+            <option>Sequoia</option>
+            <option>Carriers</option>
+            <option>Move3</option>
+            <option>ILGJ</option>
+            <option>Outra</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-datahora">Data e hora da parada</label>
+          <input type="datetime-local" id="f-datahora">
+        </div>
+        <div class="field">
+          <label for="f-duracao">Dura&ccedil;&atilde;o da parada (minutos)</label>
+          <input type="number" min="0" step="1" id="f-duracao" placeholder="Ex.: 160">
+        </div>
+        <div class="field">
+          <label for="f-turno">Turno</label>
+          <select id="f-turno">
+            <option>1&ordm; Turno</option>
+            <option>2&ordm; Turno</option>
+            <option>3&ordm; Turno</option>
+            <option>Administrativo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-responsavel">Registrado por</label>
+          <input type="text" id="f-responsavel" placeholder="Nome do respons&aacute;vel">
+        </div>
+        <div class="field">
+          <label for="f-severidade">Severidade</label>
+          <select id="f-severidade">
+            <option value="baixa">Baixa</option>
+            <option value="media">M&eacute;dia</option>
+            <option value="alta">Alta</option>
+            <option value="critica">Cr&iacute;tica</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-status">Status da an&aacute;lise</label>
+          <select id="f-status">
+            <option value="aberto">Aberto</option>
+            <option value="em_analise">Em an&aacute;lise</option>
+            <option value="concluido">Conclu&iacute;do</option>
+          </select>
+        </div>
+        <div class="field span-3">
+          <label for="f-descricao">Descri&ccedil;&atilde;o do problema (o que foi observado)</label>
+          <textarea id="f-descricao" placeholder="Descreva os sintomas, como a falha foi percebida e o impacto na opera&ccedil;&atilde;o"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 PORQUES -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">2. Os 5 Porqu&ecirc;s</h2>
+      </div>
+      <div class="panel-hint">Parta do problema descrito acima e pergunte &ldquo;por qu&ecirc;&rdquo; sucessivamente, usando cada resposta como ponto de partida da pr&oacute;xima pergunta.</div>
+      <div class="porque-ladder" id="porque-ladder"></div>
+
+      <div class="causa-raiz-box">
+        <label for="f-causaraiz">Causa raiz identificada</label>
+        <textarea id="f-causaraiz" placeholder="Conclus&atilde;o consolidada a partir da cadeia de porqu&ecirc;s"></textarea>
+        <div class="field" style="max-width:280px; margin-top:10px;">
+          <label for="f-classificacao">Categoria da causa</label>
+          <select id="f-classificacao">
+            <option value="">Selecionar&hellip;</option>
+            <option>M&eacute;todo</option>
+            <option>M&aacute;quina</option>
+            <option>M&atilde;o de obra</option>
+            <option>Material</option>
+            <option>Meio ambiente</option>
+            <option>Medida</option>
+            <option>Outra</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLANO DE ACAO -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">3. Plano de a&ccedil;&atilde;o (5W2H)</h2>
+        <button class="btn btn-sm" id="btn-add-acao">+ Adicionar a&ccedil;&atilde;o</button>
+      </div>
+      <div class="panel-hint">Para cada a&ccedil;&atilde;o corretiva, preencha o qu&ecirc;, por qu&ecirc;, onde, quando, quem, como e quanto &mdash; o suficiente para eliminar a causa raiz e evitar a recorr&ecirc;ncia da parada.</div>
+      <div class="plano-list" id="plano-list"></div>
+    </div>
+
+  </div>
+
+  <!-- ===================== HISTORICO ===================== -->
+  <div class="view" id="view-historico" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Hist&oacute;rico de paradas</h2>
+      </div>
+      <div class="panel-hint">Todos os registros salvos pela equipe, mais recentes primeiro. Clique em um registro para abrir, revisar ou continuar o preenchimento.</div>
+      <div class="hist-toolbar">
+        <input type="text" id="hist-search" placeholder="Buscar por equipamento, unidade ou n&uacute;mero do registro&hellip;">
+      </div>
+      <div class="hist-list" id="hist-list"><div class="hist-empty">Carregando&hellip;</div></div>
+    </div>
+  </div>
+
+  <!-- ===================== DASHBOARD ===================== -->
+  <div class="view" id="view-dashboard" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title" id="dash-month-label">Dashboard mensal</h2>
+        <div class="dash-month-nav">
+          <button class="btn btn-icon" id="dash-prev" aria-label="M&ecirc;s anterior">&larr;</button>
+          <input type="month" id="dash-month">
+          <button class="btn btn-icon" id="dash-next" aria-label="Pr&oacute;ximo m&ecirc;s">&rarr;</button>
+        </div>
+      </div>
+      <div class="panel-hint">Consolidado das paradas cr&iacute;ticas registradas no m&ecirc;s selecionado.</div>
+
+      <div class="dash-empty" id="dash-empty" hidden>Nenhuma parada registrada neste m&ecirc;s.</div>
+
+      <div class="dash-kpis">
+        <div class="kpi-tile"><div class="kpi-value mono" id="kpi-total">0</div><div class="kpi-label">Paradas registradas</div></div>
+        <div class="kpi-tile"><div class="kpi-value mono" id="kpi-tempo">0min</div><div class="kpi-label">Tempo total parado</div></div>
+        <div class="kpi-tile"><div class="kpi-value mono" id="kpi-criticas">0</div><div class="kpi-label">Severidade alta/cr&iacute;tica</div></div>
+        <div class="kpi-tile"><div class="kpi-value mono" id="kpi-acoes">0</div><div class="kpi-label">A&ccedil;&otilde;es pendentes</div></div>
+      </div>
+
+      <div class="dash-section">
+        <h3>Por severidade</h3>
+        <div id="dash-sev"></div>
+      </div>
+      <div class="dash-section">
+        <h3>Por status da an&aacute;lise</h3>
+        <div id="dash-status"></div>
+      </div>
+      <div class="dash-section">
+        <h3>Por unidade</h3>
+        <div id="dash-unidade"></div>
+      </div>
+      <div class="dash-section">
+        <h3>Por categoria da causa</h3>
+        <div id="dash-causa"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  var EXAMPLE = {
+    equipamento: 'Esteira transportadora 02 – triagem',
+    unidade: 'Flash Courier',
+    dataHora: '',
+    duracao: 160,
+    turno: '2º Turno',
+    responsavel: '',
+    severidade: 'alta',
+    status: 'em_analise',
+    descricao: 'Esteira parou repentinamente durante a triagem, com ruído metálico no motor e acionamento da proteção térmica. Operação de triagem paralisada, pacotes redirecionados manualmente.',
+    porques: [
+      'Por que a esteira parou? — A proteção térmica do motor foi acionada.',
+      'Por que a proteção térmica foi acionada? — O motor superaqueceu.',
+      'Por que o motor superaqueceu? — O rolamento estava com desgaste e gerando atrito excessivo.',
+      'Por que o rolamento estava desgastado? — A manutenção preventiva programada não foi realizada no prazo.',
+      'Por que a manutenção não foi realizada no prazo? — Não há alerta automático de vencimento no plano de manutenção.'
+    ],
+    causaRaiz: 'Ausência de alerta automático de vencimento no plano de manutenção preventiva permitiu que a troca do rolamento do motor atrasasse, causando desgaste, atrito e superaquecimento.',
+    classificacao: 'Método',
+    planoAcao: [
+      {oQue:'Implantar alerta automático de vencimento de manutenção preventiva', porQue:'Evitar que a troca do rolamento atrase novamente sem que ninguém perceba', onde:'Sistema de gestão de manutenção', quando:'', quem:'Manutenção', como:'Configurar regra de alerta por e-mail 7 dias antes do vencimento de cada plano preventivo', quanto:'Sem custo adicional (recurso já disponível no sistema)', status:'pendente'},
+      {oQue:'Instalar sensor de temperatura no motor da esteira 02', porQue:'Detectar superaquecimento antes da queima do rolamento', onde:'Galpão SBC — linha de triagem', quando:'', quem:'Engenharia', como:'Cotar e instalar sensor com alarme integrado ao painel de controle', quanto:'R$ 850 (estimado)', status:'pendente'},
+      {oQue:'Incluir verificação de tensão da correia no checklist de turno', porQue:'Identificar sinais de sobrecarga antes da falha do motor', onde:'Galpão SBC — linha de triagem', quando:'', quem:'Operação', como:'Atualizar checklist impresso/digital de início de turno', quanto:'Sem custo', status:'em_andamento'}
+    ]
+  };
+
+  var SEV_LABEL = {baixa:'Baixa', media:'Média', alta:'Alta', critica:'Crítica'};
+  var STA_LABEL = {aberto:'Aberto', em_analise:'Em análise', concluido:'Concluído'};
+  var W2H_STATUS = [['pendente','Pendente'],['em_andamento','Em andamento'],['concluido','Concluído']];
+
+  var state = blankState();
+  var editingId = null;
+  var db = null;
+  var allDocsSnapshot = [];
+  var now0 = new Date();
+  var dashboardMonth = now0.getFullYear() + '-' + String(now0.getMonth()+1).padStart(2,'0');
+
+  function blankState(){
+    return {
+      equipamento:'', unidade:'Flash Courier', dataHora:'', duracao:'', turno:'1º Turno',
+      responsavel:'', severidade:'media', status:'aberto', descricao:'',
+      porques: ['','','','',''],
+      causaRaiz:'', classificacao:'',
+      planoAcao: []
+    };
+  }
+
+  function loadExampleIntoState(){
+    var s = blankState();
+    s.equipamento = EXAMPLE.equipamento; s.unidade = EXAMPLE.unidade; s.duracao = EXAMPLE.duracao;
+    s.turno = EXAMPLE.turno; s.severidade = EXAMPLE.severidade; s.status = EXAMPLE.status;
+    s.descricao = EXAMPLE.descricao; s.causaRaiz = EXAMPLE.causaRaiz; s.classificacao = EXAMPLE.classificacao;
+    s.porques = EXAMPLE.porques.slice();
+    s.planoAcao = EXAMPLE.planoAcao.map(function(a){ return Object.assign({}, a); });
+    return s;
+  }
+
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // ---------- tabs ----------
+  function showView(name){
+    ['registro','historico','dashboard'].forEach(function(v){
+      document.getElementById('view-' + v).hidden = (v !== name);
+    });
+    document.querySelectorAll('.tab-btn').forEach(function(btn){
+      var active = btn.dataset.view === name;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if(name === 'dashboard') renderDashboard();
+  }
+  document.querySelectorAll('.tab-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){ showView(btn.dataset.view); });
+  });
+
+  // ---------- registro fields ----------
+  function renderHeaderFields(){
+    document.getElementById('f-equipamento').value = state.equipamento || '';
+    document.getElementById('f-unidade').value = state.unidade || 'Flash Courier';
+    document.getElementById('f-datahora').value = state.dataHora || '';
+    document.getElementById('f-duracao').value = (state.duracao === 0 || state.duracao) ? state.duracao : '';
+    document.getElementById('f-turno').value = state.turno || '1º Turno';
+    document.getElementById('f-responsavel').value = state.responsavel || '';
+    document.getElementById('f-severidade').value = state.severidade || 'media';
+    document.getElementById('f-status').value = state.status || 'aberto';
+    document.getElementById('f-descricao').value = state.descricao || '';
+    document.getElementById('f-causaraiz').value = state.causaRaiz || '';
+    document.getElementById('f-classificacao').value = state.classificacao || '';
+  }
+
+  function readHeaderFields(){
+    state.equipamento = document.getElementById('f-equipamento').value.trim();
+    state.unidade = document.getElementById('f-unidade').value;
+    state.dataHora = document.getElementById('f-datahora').value;
+    var durVal = document.getElementById('f-duracao').value;
+    state.duracao = durVal === '' ? '' : Number(durVal);
+    state.turno = document.getElementById('f-turno').value;
+    state.responsavel = document.getElementById('f-responsavel').value.trim();
+    state.severidade = document.getElementById('f-severidade').value;
+    state.status = document.getElementById('f-status').value;
+    state.descricao = document.getElementById('f-descricao').value.trim();
+    state.causaRaiz = document.getElementById('f-causaraiz').value.trim();
+    state.classificacao = document.getElementById('f-classificacao').value;
+  }
+
+  function renderPorques(){
+    var wrap = document.getElementById('porque-ladder');
+    wrap.innerHTML = '';
+    for(var i=0;i<5;i++){
+      (function(i){
+        var row = el('div','porque-row');
+        var badge = el('div','porque-badge', String(i+1));
+        row.appendChild(badge);
+        var field = el('div','field');
+        var label = document.createElement('label');
+        label.textContent = i === 0 ? 'Por quê isso aconteceu?' : 'Por quê (continuação ' + (i+1) + ')';
+        var ta = document.createElement('textarea');
+        ta.rows = 2;
+        ta.value = state.porques[i] || '';
+        ta.placeholder = 'Resposta ao porquê anterior…';
+        ta.addEventListener('input', function(){ state.porques[i] = ta.value; });
+        field.appendChild(label); field.appendChild(ta);
+        row.appendChild(field);
+        wrap.appendChild(row);
+      })(i);
+    }
+  }
+
+  function makeW2HField(labelText, cls, controlTag, type, value, placeholder, onInput){
+    var field = el('div','field' + (cls ? ' ' + cls : ''));
+    var label = document.createElement('label');
+    label.textContent = labelText;
+    field.appendChild(label);
+    var ctrl = document.createElement(controlTag);
+    if(controlTag === 'input') ctrl.type = type || 'text';
+    if(placeholder) ctrl.placeholder = placeholder;
+    ctrl.value = value || '';
+    ctrl.addEventListener('input', onInput);
+    field.appendChild(ctrl);
+    return field;
+  }
+
+  function renderPlano(){
+    var list = document.getElementById('plano-list');
+    list.innerHTML = '';
+    if(state.planoAcao.length === 0){
+      list.appendChild(el('div','plano-empty','Nenhuma ação adicionada ainda.'));
+      return;
+    }
+    state.planoAcao.forEach(function(row, idx){
+      var card = el('div','plano-card');
+
+      var head = el('div','plano-card-head');
+      head.appendChild(el('span','plano-idx','Ação ' + (idx+1)));
+      var actions = el('div','plano-card-actions');
+      var selS = document.createElement('select');
+      W2H_STATUS.forEach(function(opt){
+        var o = document.createElement('option'); o.value = opt[0]; o.textContent = opt[1];
+        if(row.status === opt[0]) o.selected = true;
+        selS.appendChild(o);
+      });
+      selS.addEventListener('change', function(){ row.status = selS.value; });
+      actions.appendChild(selS);
+      var rm = el('button','btn-ghost','×'); rm.style.fontSize='16px';
+      rm.setAttribute('aria-label','Remover ação');
+      rm.addEventListener('click', function(){ state.planoAcao.splice(idx,1); renderPlano(); });
+      actions.appendChild(rm);
+      head.appendChild(actions);
+      card.appendChild(head);
+
+      var grid = el('div','grid-fields');
+      grid.style.marginTop = '12px';
+      grid.appendChild(makeW2HField('O quê — ação a ser realizada','span-3','textarea',null,row.oQue,'Descreva a ação corretiva', function(){ row.oQue = this.value; }));
+      grid.appendChild(makeW2HField('Por quê — motivo / causa atacada','span-3','textarea',null,row.porQue,'Por que essa ação resolve a causa raiz', function(){ row.porQue = this.value; }));
+      grid.appendChild(makeW2HField('Onde',null,'input','text',row.onde,'Local / área', function(){ row.onde = this.value; }));
+      grid.appendChild(makeW2HField('Quando — prazo',null,'input','date',row.quando,'', function(){ row.quando = this.value; }));
+      grid.appendChild(makeW2HField('Quem — responsável',null,'input','text',row.quem,'Nome / área', function(){ row.quem = this.value; }));
+      grid.appendChild(makeW2HField('Como — método de execução','span-3','textarea',null,row.como,'Como a ação será executada', function(){ row.como = this.value; }));
+      grid.appendChild(makeW2HField('Quanto — custo estimado',null,'input','text',row.quanto,'Ex.: R$ 850 ou "sem custo"', function(){ row.quanto = this.value; }));
+      card.appendChild(grid);
+
+      list.appendChild(card);
+    });
+  }
+
+  function renderAll(){
+    renderHeaderFields();
+    renderPorques();
+    renderPlano();
+    document.getElementById('record-chip').textContent = editingId ? ('editando ' + (state._numero || editingId)) : 'novo registro';
+  }
+
+  function pillHtml(key, labelMap){
+    var label = (labelMap[key] || key || '—');
+    return '<span class="pill pill-' + key + '">' + label + '</span>';
+  }
+
+  // ---------- historico ----------
+  function renderHistory(docs){
+    var list = document.getElementById('hist-list');
+    list.innerHTML = '';
+    if(!docs || docs.length === 0){
+      list.appendChild(el('div','hist-empty','Nenhum registro encontrado.'));
+      return;
+    }
+    docs.forEach(function(d){
+      var data = d.data() || {};
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'hist-item' + (d.id === editingId ? ' active' : '');
+      var top = el('div','h-top');
+      top.appendChild(el('span','h-num mono', data.numero || d.id));
+      top.innerHTML += pillHtml(data.severidade || 'media', SEV_LABEL);
+      item.appendChild(top);
+      item.appendChild(el('div','h-eq', data.equipamento || '(sem equipamento)'));
+      var meta = el('div','h-meta');
+      meta.innerHTML = (data.unidade || '') + ' &middot; ' + (data.dataHora ? data.dataHora.replace('T',' ') : '—') +
+        ' ' + pillHtml(data.status || 'aberto', STA_LABEL);
+      item.appendChild(meta);
+      item.addEventListener('click', function(){ loadRecord(d.id, data); });
+      list.appendChild(item);
+    });
+  }
+
+  function applyHistFilter(){
+    var term = (document.getElementById('hist-search').value || '').toLowerCase().trim();
+    var filtered = allDocsSnapshot.filter(function(d){
+      if(!term) return true;
+      var data = d.data() || {};
+      var hay = [data.numero, data.equipamento, data.unidade].join(' ').toLowerCase();
+      return hay.indexOf(term) !== -1;
+    });
+    renderHistory(filtered);
+  }
+  document.getElementById('hist-search').addEventListener('input', applyHistFilter);
+
+  function loadRecord(id, data){
+    editingId = id;
+    state = blankState();
+    state.equipamento = data.equipamento || '';
+    state.unidade = data.unidade || 'Flash Courier';
+    state.dataHora = data.dataHora || '';
+    state.duracao = (data.duracao === 0 || data.duracao) ? data.duracao : '';
+    state.turno = data.turno || '1º Turno';
+    state.responsavel = data.responsavel || '';
+    state.severidade = data.severidade || 'media';
+    state.status = data.status || 'aberto';
+    state.descricao = data.descricao || '';
+    state.causaRaiz = data.causaRaiz || '';
+    state.classificacao = data.classificacao || '';
+    state._numero = data.numero || '';
+    state.porques = (data.porques && data.porques.length === 5) ? data.porques.slice() : ['','','','',''];
+    state.planoAcao = (data.planoAcao || []).map(function(a){
+      var r = Object.assign({}, a);
+      if(r.acao !== undefined && r.oQue === undefined) r.oQue = r.acao;
+      if(r.responsavel !== undefined && r.quem === undefined) r.quem = r.responsavel;
+      if(r.prazo !== undefined && r.quando === undefined) r.quando = r.prazo;
+      return r;
+    });
+    document.getElementById('example-banner').style.display = 'none';
+    setStatus('');
+    renderAll();
+    showView('registro');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  // ---------- dashboard ----------
+  var MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  function formatMonthLabel(mk){
+    var parts = mk.split('-');
+    var idx = Number(parts[1]) - 1;
+    return (MONTH_NAMES[idx] || '') + ' de ' + parts[0];
+  }
+  function formatMinutes(min){
+    min = Math.round(min || 0);
+    var h = Math.floor(min/60), r = min%60;
+    if(h > 0) return h + 'h' + (r ? ' ' + r + 'min' : '');
+    return min + 'min';
+  }
+  function monthKeyOf(d){
+    var iso = d.dataHora || d.criadoEm || '';
+    return iso ? iso.slice(0,7) : '';
+  }
+  function buildFixedCounts(docs, field, pairs){
+    var map = {};
+    pairs.forEach(function(p){ map[p[0]] = 0; });
+    docs.forEach(function(d){ if(map.hasOwnProperty(d[field])) map[d[field]]++; });
+    return pairs.map(function(p){ return {key:p[0], label:p[1], count:map[p[0]]}; });
+  }
+  function buildDynamicCounts(docs, field){
+    var map = {};
+    docs.forEach(function(d){
+      var v = d[field];
+      v = (v && String(v).trim()) ? String(v).trim() : '(não informado)';
+      map[v] = (map[v]||0) + 1;
+    });
+    var arr = Object.keys(map).map(function(k){ return {key:k, label:k, count:map[k]}; });
+    arr.sort(function(a,b){ return b.count - a.count; });
+    return arr;
+  }
+  function renderBarSection(containerId, rows, prefix){
+    var container = document.getElementById(containerId);
+    container.innerHTML = '';
+    var max = rows.reduce(function(m,r){ return Math.max(m, r.count); }, 0) || 1;
+    if(rows.length === 0){
+      container.appendChild(el('div','plano-empty','Sem dados.'));
+      return;
+    }
+    rows.forEach(function(r){
+      var row = el('div','bar-row');
+      row.appendChild(el('span','bar-label', r.label));
+      var track = el('div','bar-track');
+      var fill = el('div','bar-fill' + (prefix ? ' ' + prefix + r.key : ''));
+      fill.style.width = (r.count/max*100) + '%';
+      track.appendChild(fill);
+      row.appendChild(track);
+      row.appendChild(el('span','bar-count mono', String(r.count)));
+      container.appendChild(row);
+    });
+  }
+
+  function renderDashboard(){
+    var monthInput = document.getElementById('dash-month');
+    monthInput.value = dashboardMonth;
+    document.getElementById('dash-month-label').textContent = formatMonthLabel(dashboardMonth);
+
+    var docs = allDocsSnapshot.map(function(d){ return d.data() || {}; })
+      .filter(function(d){ return monthKeyOf(d) === dashboardMonth; });
+
+    document.getElementById('dash-empty').hidden = docs.length !== 0;
+
+    document.getElementById('kpi-total').textContent = String(docs.length);
+
+    var totalMin = 0;
+    docs.forEach(function(d){ var n = Number(d.duracao); if(!isNaN(n)) totalMin += n; });
+    document.getElementById('kpi-tempo').textContent = formatMinutes(totalMin);
+
+    var critCount = docs.filter(function(d){ return d.severidade === 'alta' || d.severidade === 'critica'; }).length;
+    document.getElementById('kpi-criticas').textContent = String(critCount);
+
+    var acoesPendentes = 0;
+    docs.forEach(function(d){ (d.planoAcao||[]).forEach(function(a){ if(a.status !== 'concluido') acoesPendentes++; }); });
+    document.getElementById('kpi-acoes').textContent = String(acoesPendentes);
+
+    renderBarSection('dash-sev', buildFixedCounts(docs,'severidade',[['baixa','Baixa'],['media','Média'],['alta','Alta'],['critica','Crítica']]), 'sev-');
+    renderBarSection('dash-status', buildFixedCounts(docs,'status',[['aberto','Aberto'],['em_analise','Em análise'],['concluido','Concluído']]), 'sta-');
+    renderBarSection('dash-unidade', buildDynamicCounts(docs,'unidade'), '');
+    renderBarSection('dash-causa', buildDynamicCounts(docs,'classificacao'), '');
+  }
+
+  function shiftMonth(delta){
+    var parts = dashboardMonth.split('-').map(Number);
+    var d = new Date(parts[0], parts[1]-1+delta, 1);
+    dashboardMonth = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+    renderDashboard();
+  }
+  document.getElementById('dash-prev').addEventListener('click', function(){ shiftMonth(-1); });
+  document.getElementById('dash-next').addEventListener('click', function(){ shiftMonth(1); });
+  document.getElementById('dash-month').addEventListener('change', function(){
+    dashboardMonth = document.getElementById('dash-month').value || dashboardMonth;
+    renderDashboard();
+  });
+
+  // ---------- save / new ----------
+  function genNumero(){
+    var now = new Date();
+    var p2 = function(n){ return String(n).padStart(2,'0'); };
+    return 'RCA-' + now.getFullYear() + p2(now.getMonth()+1) + p2(now.getDate()) + '-' + p2(now.getHours()) + p2(now.getMinutes()) + '-' + Math.floor(Math.random()*90+10);
+  }
+
+  function setStatus(msg, kind){
+    var e = document.getElementById('global-status');
+    e.textContent = msg || '';
+    e.className = 'status-line' + (kind ? ' ' + kind : '');
+  }
+
+  function dbErrorMessage(err){
+    var codes = {
+      invalid_argument: 'Dados inválidos — verifique os campos preenchidos.',
+      resource_exhausted: 'Muitas operações agora — aguarde um instante e tente novamente.',
+      quota_exceeded: 'Limite de registros do histórico atingido — exporte ou remova registros antigos.',
+      unavailable: 'Conexão instável — tente salvar novamente.',
+      revoked: 'Acesso ao histórico compartilhado foi encerrado nesta visualização.',
+      not_granted: 'Este registro não pode ser salvo em modo de visualização atual.'
+    };
+    return (err && codes[err.code]) || 'Não foi possível salvar. Tente novamente.';
+  }
+
+  async function saveRecord(){
+    readHeaderFields();
+    if(!state.equipamento){ setStatus('Informe o equipamento antes de salvar.', 'err'); return; }
+    if(!state.descricao){ setStatus('Descreva o problema antes de salvar.', 'err'); return; }
+    if(!db){ setStatus('Histórico compartilhado indisponível nesta visualização — os dados não serão salvos.', 'err'); return; }
+
+    var payload = {
+      equipamento: state.equipamento, unidade: state.unidade, dataHora: state.dataHora, duracao: state.duracao,
+      turno: state.turno, responsavel: state.responsavel, severidade: state.severidade, status: state.status,
+      descricao: state.descricao, porques: state.porques,
+      causaRaiz: state.causaRaiz, classificacao: state.classificacao, planoAcao: state.planoAcao,
+      atualizadoEm: new Date().toISOString()
+    };
+
+    setStatus('Salvando…');
+    document.getElementById('btn-save').disabled = true;
+    try{
+      if(editingId){
+        await db.doc('paradas/' + editingId).update(payload);
+        setStatus('Registro ' + (state._numero || editingId) + ' atualizado.', 'ok');
+      } else {
+        payload.numero = genNumero();
+        payload.criadoEm = payload.atualizadoEm;
+        var ref = await db.collection('paradas').add(payload);
+        editingId = ref.id;
+        state._numero = payload.numero;
+        document.getElementById('example-banner').style.display = 'none';
+        setStatus('Registro ' + payload.numero + ' salvo.', 'ok');
+      }
+      document.getElementById('record-chip').textContent = 'editando ' + (state._numero || editingId);
+    } catch(err){
+      setStatus(dbErrorMessage(err), 'err');
+    } finally {
+      document.getElementById('btn-save').disabled = false;
+    }
+  }
+
+  function newRecord(){
+    editingId = null;
+    state = blankState();
+    document.getElementById('example-banner').style.display = 'none';
+    setStatus('');
+    renderAll();
+    showView('registro');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  document.getElementById('btn-save').addEventListener('click', saveRecord);
+  document.getElementById('btn-new').addEventListener('click', newRecord);
+  document.getElementById('btn-add-acao').addEventListener('click', function(){
+    state.planoAcao.push({oQue:'', porQue:'', onde:'', quando:'', quem:'', como:'', quanto:'', status:'pendente'});
+    renderPlano();
+  });
+
+  // ---------- hot state (preserve unsaved draft across republish) ----------
+  function collectSnapshot(){
+    readHeaderFields();
+    return { state: state, editingId: editingId };
+  }
+  function restoreSnapshot(data){
+    if(data && data.state){
+      state = data.state;
+      if(!state.planoAcao) state.planoAcao = [];
+      if(!state.porques || state.porques.length !== 5) state.porques = ['','','','',''];
+      editingId = data.editingId || null;
+      if(editingId) document.getElementById('example-banner').style.display = 'none';
+    } else {
+      state = loadExampleIntoState();
+    }
+  }
+
+  async function start(initialData){
+    restoreSnapshot(initialData);
+    renderAll();
+    document.getElementById('dash-month').value = dashboardMonth;
+    document.getElementById('dash-month-label').textContent = formatMonthLabel(dashboardMonth);
+
+    if(window.claude && window.claude.use){
+      try{
+        db = await window.claude.use('db');
+      } catch(e){ db = null; }
+    }
+
+    if(!db){
+      var msg = 'Histórico compartilhado indisponível nesta visualização.';
+      document.getElementById('hist-list').innerHTML = '';
+      document.getElementById('hist-list').appendChild(el('div','hist-empty', msg));
+      document.getElementById('dash-empty').hidden = false;
+      document.getElementById('dash-empty').textContent = msg;
+      return;
+    }
+
+    try{
+      var q = db.collection('paradas').orderBy('criadoEm','desc').limit(500);
+      q.onSnapshot(function(snap){
+        allDocsSnapshot = snap.docs;
+        applyHistFilter();
+        renderDashboard();
+      }, function(err){
+        var msg = dbErrorMessage(err);
+        document.getElementById('hist-list').innerHTML = '';
+        document.getElementById('hist-list').appendChild(el('div','hist-empty', msg));
+      });
+    } catch(e){
+      document.getElementById('hist-list').innerHTML = '';
+      document.getElementById('hist-list').appendChild(el('div','hist-empty','Não foi possível carregar o histórico.'));
+    }
+  }
+
+  if(window.claude && window.claude.hot && window.claude.hot.snapshot){
+    window.claude.hot.snapshot(collectSnapshot);
+  }
+  if(window.claude && window.claude.hot && window.claude.hot.ready){
+    window.claude.hot.ready(start);
+  } else {
+    start(window.claude && window.claude.hot ? window.claude.hot.data : undefined);
+  }
+})();
+</script>
